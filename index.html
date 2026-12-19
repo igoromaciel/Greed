@@ -83,6 +83,9 @@
     <div id="t3" class="tab">
       <div class="sec">Proporção</div><div class="grid" id="aspects"></div>
       <div class="sec">Moldura</div><div class="grid" id="frames"></div>
+      <div class="sec">Texto pixel</div>
+      <div class="line"><input type="text" id="textIn" maxlength="24" placeholder="dooo0t, seu texto…"></div>
+      <div class="grid" id="tpos" style="margin-top:8px"></div>
       <div class="sec">Data</div>
       <div class="line">
         <button class="chip" id="dateOn">Carimbo de data</button>
@@ -124,9 +127,14 @@ let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList
 
 /* ---------- presets ---------- */
 const DEF = {exp:0,con:0,sat:0,temp:0,tint:0,fade:0,grain:.2,bloom:0,vig:.2,leak:0,ab:0,dust:0,
-             bw:0,scan:0,sh:[0,0,0],hi:[0,0,0],date:true,frame:'none',leakCol:0};
+             bw:0,scan:0,glit:0,star:0,haze:0,sh:[0,0,0],hi:[0,0,0],date:true,frame:'none',leakCol:0};
 const P = (name,o)=>({name,...DEF,...o});
 const PRESETS = [
+  P('Dreamy',{exp:.2,con:-.12,sat:-.05,temp:-.2,tint:.1,fade:.3,grain:.15,bloom:.85,vig:.1,haze:.5,glit:.45,star:.4,sh:[0,.02,.07],hi:[.04,.02,.07],date:false}),
+  P('Glitter',{exp:.22,con:-.05,sat:.05,temp:-.35,fade:.22,grain:.12,bloom:.7,vig:.1,haze:.35,glit:1,star:.7,sh:[-.02,.03,.08],hi:[.02,.04,.07],date:false}),
+  P('Pastel Y2K',{exp:.25,con:-.2,sat:-.15,temp:-.1,tint:.25,fade:.42,grain:.1,bloom:.7,vig:0,ab:.2,haze:.65,glit:.3,star:.6,sh:[.03,.03,.08],hi:[.07,.03,.08],frame:'y2k',date:false}),
+  P('Noite Brilhante',{exp:-.1,con:.2,sat:.1,temp:-.3,fade:.1,grain:.2,bloom:.8,vig:.5,haze:.15,glit:.6,star:1,sh:[-.02,0,.08],hi:[.05,.02,.1],date:false}),
+  P('Candy',{exp:.18,con:-.05,sat:.2,temp:.05,tint:.4,fade:.25,grain:.15,bloom:.6,vig:.15,haze:.4,glit:.5,star:.5,sh:[.06,.0,.06],hi:[.08,.03,.06],date:false}),
   P('D Classic',{exp:.08,con:.12,sat:.05,temp:.35,fade:.18,grain:.28,bloom:.25,vig:.3,leak:.25,dust:.3,sh:[.02,.0,-.03],hi:[.05,.02,-.04]}),
   P('1984',{exp:.05,con:.2,sat:-.05,temp:.25,tint:.1,fade:.12,grain:.45,bloom:.3,vig:.4,dust:.35,sh:[-.04,.03,.05],hi:[.07,.03,-.05]}),
   P('Fuji CCD',{exp:.22,con:.1,sat:.18,temp:-.25,tint:-.1,fade:.06,grain:.12,bloom:.55,vig:.15,ab:.25,sh:[-.03,.02,.05],hi:[.0,.03,.05],date:true}),
@@ -143,14 +151,14 @@ const PRESETS = [
 const SLIDERS = [
   ['exp','Exposição',-1,1],['con','Contraste',-1,1],['sat','Saturação',-1,1],['temp','Temperatura',-1,1],
   ['tint','Matiz',-1,1],['fade','Desbotado',0,1],['grain','Grão',0,1],['bloom','Brilho (bloom)',0,1],
-  ['vig','Vinheta',0,1],['leak','Light leak',0,1],['ab','Aberração',0,1],['dust','Poeira',0,1],
+  ['haze','Névoa pastel',0,1],['glit','Glitter',0,1],['star','Estrelas ✦',0,1],['vig','Vinheta',0,1],['leak','Light leak',0,1],['ab','Aberração',0,1],['dust','Poeira',0,1],
 ];
 const LEAKS = [[[255,110,40],[255,60,90],[255,190,70]], [[255,80,20],[255,150,30],[255,40,60]]];
 const ASPECTS = [['orig','Original'],['4:3','4:3'],['3:4','3:4'],['1:1','1:1'],['16:9','16:9'],['9:16','9:16']];
-const FRAMES = [['none','Sem moldura'],['white','Borda branca'],['polaroid','Polaroid'],['film','Filme 35mm']];
+const FRAMES = [['none','Sem moldura'],['white','Borda branca'],['polaroid','Polaroid'],['film','Filme 35mm'],['y2k','Y2K pastel']];
 
 /* ---------- state ---------- */
-const S = { ...structuredClone(PRESETS[0]), preset:0, aspect:'orig', leakSeed:7,
+const S = { ...structuredClone(PRESETS[0]), preset:0, aspect:'orig', leakSeed:7, text:'', textPos:'bottom',
             dateStr: new Date().toISOString().slice(0,10) };
 let img = null;             // fonte (canvas ou imagem)
 let imgId = 0;
@@ -309,18 +317,83 @@ function dateStamp(ctx,w,h,str){
   ctx.restore();
 }
 
+function starPath(ctx,x,y,s){
+  ctx.beginPath(); ctx.moveTo(x,y-s);
+  ctx.quadraticCurveTo(x,y,x+s,y); ctx.quadraticCurveTo(x,y,x,y+s);
+  ctx.quadraticCurveTo(x,y,x-s,y); ctx.quadraticCurveTo(x,y,x,y-s); ctx.closePath();
+}
+function haze(ctx,w,h,a){
+  if(a<=0) return;
+  ctx.save(); ctx.globalCompositeOperation='screen';
+  const g=ctx.createLinearGradient(0,0,w*.4,h);
+  g.addColorStop(0,`rgba(190,215,255,${a*.55})`); g.addColorStop(.55,`rgba(235,215,255,${a*.35})`); g.addColorStop(1,`rgba(255,225,245,${a*.45})`);
+  ctx.fillStyle=g; ctx.fillRect(0,0,w,h); ctx.restore();
+}
+function sparkles(c,p){
+  if(p.glit<=0 && p.star<=0) return;
+  const w=c.width,h=c.height,ctx=c.getContext('2d'), sc=w/900;
+  const d=ctx.getImageData(0,0,w,h).data, r=rng(777);
+  const lum=(x,y)=>{const i=((y|0)*w+(x|0))*4; return (d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255;};
+  const pick=(pw)=>{ for(let t=0;t<40;t++){ const x=r()*w,y=r()*h; if(r()<Math.pow(lum(x,y),pw)) return [x,y]; } return [r()*w,r()*h]; };
+  ctx.save();
+  const n=Math.round(p.glit*w*h/260);
+  for(let i=0;i<n;i++){
+    const [x,y]=pick(2.2), sz=(.7+r()*r()*2.2)*sc, a=.35+r()*.65;
+    ctx.fillStyle=r()<.8?`rgba(255,255,255,${a})`:`rgba(210,235,255,${a})`;
+    ctx.fillRect(x,y,sz,sz);
+  }
+  const m=Math.round(p.star*16);
+  for(let i=0;i<m;i++){
+    const [x,y]=pick(1.4), s=(9+r()*r()*34)*sc;
+    ctx.shadowColor='rgba(190,220,255,.95)'; ctx.shadowBlur=s*.8; ctx.fillStyle='rgba(255,255,255,.95)';
+    starPath(ctx,x,y,s); ctx.fill();
+    ctx.shadowBlur=0; ctx.globalAlpha=.7; starPath(ctx,x,y,s*.45); ctx.fill(); ctx.globalAlpha=1;
+  }
+  ctx.restore();
+}
+const PIX=['#ffd84a','#4fd8ee','#8be04a','#ff5fc8','#69e8d0','#5560ee'];
+function pixelText(ctx,w,h,txt,pos){
+  txt=(txt||'').trim().slice(0,24); if(!txt) return;
+  const u=Math.max(2,Math.round(Math.min(w,h)/70)), cw=7, ch=10;  // u = tamanho do "pixel"
+  const glyph=mk(cw,ch), gx=glyph.getContext('2d',{willReadFrequently:true});
+  let size=u*(cw+2)*txt.length; const maxW=w*.88;
+  const k=Math.min(1,maxW/size), uu=Math.max(1,u*k);
+  const total=(cw+2)*uu*txt.length;
+  let x0=(w-total)/2, y0= pos==='top'? h*.06 : pos==='center'? (h-ch*uu)/2 : h*.94-ch*uu-uu*3;
+  ctx.save(); ctx.shadowColor='rgba(255,255,255,.9)'; ctx.shadowBlur=uu*1.2;
+  [...txt].forEach((chr,i)=>{
+    gx.clearRect(0,0,cw,ch); gx.font='bold 10px "Courier New",monospace'; gx.textBaseline='top'; gx.textAlign='center'; gx.fillStyle='#000';
+    gx.fillText(chr,cw/2,-1);
+    const id=gx.getImageData(0,0,cw,ch).data, bounce=[0,2,.5,3,-.5,1.5][i%6]*uu;
+    ctx.fillStyle=PIX[i%PIX.length];
+    for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++) if(id[(yy*cw+xx)*4+3]>110)
+      ctx.fillRect(Math.round(x0+i*(cw+2)*uu+xx*uu),Math.round(y0+bounce+yy*uu),Math.ceil(uu),Math.ceil(uu));
+  });
+  ctx.restore();
+}
+
 function frameIt(c,kind){
   if(kind==='none') return c;
   const w=c.width,h=c.height,m=Math.min(w,h);
   let L,T,R,B,bg;
   if(kind==='white'){ L=T=R=B=m*.04; bg='#f3eee3'; }
   else if(kind==='polaroid'){ L=R=T=m*.055; B=m*.21; bg='#f4efe4'; }
+  else if(kind==='y2k'){ L=R=T=m*.05; B=m*.05; bg='#dbe6ff'; }
   else { L=R=m*.02; T=B=m*.13; bg='#0b0908'; }
   const o=mk(w+L+R,h+T+B), x=o.getContext('2d');
   x.fillStyle=bg; x.fillRect(0,0,o.width,o.height);
   if(kind==='polaroid'){ // textura de papel
     const g=x.createLinearGradient(0,0,o.width,o.height); g.addColorStop(0,'rgba(255,255,255,.35)'); g.addColorStop(1,'rgba(120,90,50,.12)');
     x.fillStyle=g; x.fillRect(0,0,o.width,o.height);
+  }
+  if(kind==='y2k'){
+    const g=x.createLinearGradient(0,0,o.width,o.height); g.addColorStop(0,'#bcd6ff'); g.addColorStop(.5,'#f1d4ff'); g.addColorStop(1,'#c4f2ff');
+    x.fillStyle=g; x.fillRect(0,0,o.width,o.height);
+    x.save(); x.beginPath(); x.roundRect(L,T,w,h,m*.035); x.clip(); x.drawImage(c,L,T); x.restore();
+    x.strokeStyle='rgba(255,255,255,.9)'; x.lineWidth=m*.006; x.beginPath(); x.roundRect(L,T,w,h,m*.035); x.stroke();
+    x.fillStyle='#fff'; x.shadowColor='#8fb8ff'; x.shadowBlur=m*.02;
+    const st=m*.022; [[.0,.0],[1,0],[0,1],[1,1],[.5,0],[.5,1],[0,.5],[1,.5]].forEach(([a,b],i)=>{ starPath(x,a*o.width+(a?-L/2:L/2),b*o.height+(b?-T/2:T/2),st*(i<4?1:.65)); x.fill(); });
+    return o;
   }
   x.drawImage(c,L,T);
   if(kind==='polaroid'){ x.strokeStyle='rgba(0,0,0,.18)'; x.lineWidth=Math.max(1,m*.002); x.strokeRect(L,T,w,h); }
@@ -342,10 +415,13 @@ function render(base,p,opts={}){
   bloomPass(c,p.bloom);
   const x=c.getContext('2d'), w=c.width,h=c.height;
   vignette(x,w,h,p.vig);
+  haze(x,w,h,p.haze);
   lightLeak(x,w,h,p.leak,p.leakSeed ?? S.leakSeed,p.leakCol);
   grainPass(c,p);
   dust(x,w,h,p.dust);
+  sparkles(c,p);
   if(p.date && opts.date!==false) dateStamp(x,w,h,opts.dateStr||S.dateStr);
+  if(p.text && opts.date!==false) pixelText(x,w,h,p.text,p.textPos);
   return frameIt(c,p.frame);
 }
 
@@ -427,10 +503,11 @@ function syncSliders(){
   document.querySelectorAll('#aspects .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===S.aspect));
   $('#dateOn').classList.toggle('on',!!S.date);
   $('#dateIn').value=S.dateStr;
+  document.querySelectorAll('#tpos .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===S.textPos));
 }
 function applyPreset(i){
-  const keepAspect=S.aspect, seed=S.leakSeed, ds=S.dateStr;
-  Object.assign(S,structuredClone(PRESETS[i]),{preset:i,aspect:keepAspect,leakSeed:seed,dateStr:ds});
+  const keep={aspect:S.aspect,leakSeed:S.leakSeed,dateStr:S.dateStr,text:S.text,textPos:S.textPos};
+  Object.assign(S,structuredClone(PRESETS[i]),{preset:i},keep);
   document.querySelectorAll('.pr').forEach(d=>d.classList.toggle('on',+d.dataset.i===i));
   syncSliders(); refresh();
 }
@@ -514,6 +591,8 @@ window.addEventListener('drop',e=>{ e.preventDefault(); loadFile(e.dataTransfer.
 
 buildChips('#aspects',ASPECTS,'aspect',()=>{});
 buildChips('#frames',FRAMES,'frame');
+buildChips('#tpos',[['top','Topo'],['center','Centro'],['bottom','Base']],'textPos');
+$('#textIn').oninput=e=>{ S.text=e.target.value; refresh(); };
 buildSliders();
 buildPresets();
 setImage(sampleImage());
