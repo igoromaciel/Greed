@@ -4,12 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Greed Cam — editor de fotos vintage</title>
+<meta name="theme-color" content="#0e0d0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Greed Cam">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <style>
   :root{
     --bg:#0e0d0c; --panel:#181614; --line:#2a2622; --txt:#efe6d8; --dim:#9a8f80; --acc:#ff8a1f;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+  html,body{margin:0;height:100%;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:var(--bg);color:var(--txt);
     font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   #app{display:flex;flex-direction:column;height:100%;max-width:980px;margin:0 auto}
   header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;
@@ -43,7 +51,7 @@
   .chip.on{border-color:var(--acc);color:var(--acc)}
   .sec{margin:12px 0 6px;color:var(--dim);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
   .sec:first-child{margin-top:0}
-  input[type=text],input[type=date]{background:#0e0d0c;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
+  input[type=text],input[type=date]{font-size:16px;-webkit-user-select:text;user-select:text;background:#0e0d0c;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
   .line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
   #cam{position:fixed;inset:0;background:#000;z-index:9;display:none;flex-direction:column}
   #cam.on{display:flex}
@@ -589,6 +597,7 @@ $('#view').addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('dragover',e=>e.preventDefault());
 window.addEventListener('drop',e=>{ e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
 
+if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 buildChips('#aspects',ASPECTS,'aspect',()=>{});
 buildChips('#frames',FRAMES,'frame');
 buildChips('#tpos',[['top','Topo'],['center','Centro'],['bottom','Base']],'textPos');
