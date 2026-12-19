@@ -135,6 +135,7 @@
   #selIcon svg{width:100%;height:100%;filter:drop-shadow(0 4px 6px #000a)}
   #handle{display:block;margin:6px auto max(14px,env(safe-area-inset-bottom));width:84px;height:26px;border-radius:13px;background:#1a1a1d;border:0;position:relative}
   #handle:after{content:"";position:absolute;left:30px;right:30px;top:11px;height:3px;border-radius:2px;background:#fff}
+  #screenflash{position:fixed;inset:0;background:#fff;z-index:12;display:none}
   #scrim{position:fixed;inset:0;background:#000a;z-index:5;opacity:0;pointer-events:none;transition:opacity .25s}
   body.cam #scrim.on{opacity:1;pointer-events:auto}
   body.cam #panel{position:fixed;left:0;right:0;bottom:0;z-index:6;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);border-radius:24px 24px 0 0;border:1px solid var(--line);border-bottom:0;box-shadow:0 -20px 60px #000d;max-width:980px;margin:0 auto}
@@ -247,6 +248,7 @@
   <button id="handle" aria-label="Filtros e ajustes"></button>
 </div>
 <div id="scrim"></div>
+<div id="screenflash"></div>
 <div id="gallery">
   <header><h1 id="glTitle">GALERIA</h1><div class="btns"><button id="glSel">Selecionar</button><button id="glClose">Fechar</button></div></header>
   <div id="glBar"><button id="glAll">Todas</button><button class="primary" id="glShare">Salvar fotos</button><button id="glZip">ZIP</button></div>
@@ -490,6 +492,20 @@ function bloomPass(c, amt){
   ctx.restore();
 }
 
+function flashLook(ctx,w,h,a){
+  if(!(a>0)) return;
+  const R=Math.hypot(w,h)*.5, cx=w/2, cy=h/2;
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  let g=ctx.createRadialGradient(cx,cy,0,cx,cy,R*.8);
+  g.addColorStop(0,`rgba(255,246,230,${a*.34})`); g.addColorStop(.5,`rgba(255,246,230,${a*.14})`); g.addColorStop(1,'rgba(255,246,230,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  ctx.globalCompositeOperation='source-over';
+  g=ctx.createRadialGradient(cx,cy,R*.35,cx,cy,R*1.05);
+  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,`rgba(0,0,0,${a*.38})`);
+  ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  ctx.restore();
+}
 function vignette(ctx,w,h,v){
   if(v<=0) return;
   const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.25,w/2,h/2,Math.hypot(w,h)*.52);
@@ -670,6 +686,7 @@ function render(base,p,opts={}){
   bloomPass(c,p.bloom);
   const x=c.getContext('2d'), w=c.width,h=c.height;
   vignette(x,w,h,p.vig);
+  flashLook(x,w,h,p.flashFx);
   haze(x,w,h,p.haze);
   lightLeak(x,w,h,p.leak,p.leakSeed ?? S.leakSeed,p.leakCol);
   grainPass(c,p);
@@ -892,7 +909,13 @@ async function grabStill(){
 }
 const LIVE=$('#live'), VF=$('#vf');
 
-function liveParams(extra){ return {...S, exp:S.exp+cam.ev*.25, temp:clamp(S.temp+cam.temp,-1,1), frame:'none', text:'', leakSeed:S.leakSeed, ...extra}; }
+function flashKind(){
+  const tr=cam.stream?.getVideoTracks?.()[0];
+  if(!cam.demo&&cam.facing==='environment'&&tr?.getCapabilities?.().torch) return 'torch';
+  if(!cam.demo&&cam.facing==='user') return 'screen';
+  return 'sim';
+}
+function liveParams(extra){ return {flashFx:(cam.flash&&flashKind()==='sim')?.85:0,...S, exp:S.exp+cam.ev*.25, temp:clamp(S.temp+cam.temp,-1,1), frame:'none', text:'', leakSeed:S.leakSeed, ...extra}; }
 function camSource(){ return cam.demo ? img : cam.video; }
 function camReady(){ if(cam.demo) return !!img; return cam.on && cam.video.videoWidth>0; }
 
@@ -914,7 +937,7 @@ function fitVF(){
 const VS='attribute vec2 p;varying vec2 vUv;void main(){vUv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 const FS=`precision highp float;varying vec2 vUv;
 uniform sampler2D uTex,uScr,uNor;uniform vec4 uCrop;uniform float uMirror;uniform vec2 uRes;
-uniform float uExp,uK,uSat,uTemp,uTint,uFade,uBw,uVig,uGrain,uAb,uScan,uBloom,uSeed,uGs,uSc,uSho,uSharp,uHsOn;uniform vec3 uSh,uHi;uniform float uHs[6],uHh[6];
+uniform float uFlash;uniform float uExp,uK,uSat,uTemp,uTint,uFade,uBw,uVig,uGrain,uAb,uScan,uBloom,uSeed,uGs,uSc,uSho,uSharp,uHsOn;uniform vec3 uSh,uHi;uniform float uHs[6],uHh[6];
 vec3 tex(vec2 u){u.x=mix(u.x,1.-u.x,uMirror);return texture2D(uTex,uCrop.xy+u*uCrop.zw).rgb;}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y),e=1e-10;return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
@@ -959,6 +982,11 @@ void main(){
     vec2 q=(uv-.5)*uRes;float r0=min(uRes.x,uRes.y)*.25,r1=length(uRes)*.52,t=clamp((length(q)-r0)/(r1-r0),0.,1.);
     float a=t<.6?mix(0.,uVig*.18,t/.6):mix(uVig*.18,uVig*.85,(t-.6)/.4);c*=1.-a;
   }
+  if(uFlash>0.){
+    float d=length((uv-.5)*vec2(uRes.x/uRes.y,1.))/.75;
+    c=1.-(1.-c)*(1.-vec3(1.,.965,.9)*exp(-d*d*2.2)*uFlash*.32);
+    c*=1.-uFlash*.28*smoothstep(.45,1.15,d);
+  }
   c=1.-(1.-c)*(1.-texture2D(uScr,uv).rgb);
   if(uGrain>0.){
     float l=dot(c,vec3(.299,.587,.114)),w=.35+2.6*l*(1.-l);
@@ -978,7 +1006,7 @@ const GLV=(()=>{
     gl.useProgram(pr);
     const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
     const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-    const U={};['uTex','uScr','uNor','uCrop','uMirror','uRes','uExp','uK','uSat','uTemp','uTint','uFade','uBw','uVig','uGrain','uAb','uScan','uBloom','uSeed','uGs','uSh','uHi','uSc','uSho','uSharp','uHsOn','uHs','uHh'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+    const U={};['uTex','uScr','uNor','uCrop','uMirror','uRes','uExp','uK','uSat','uTemp','uTint','uFade','uBw','uVig','uGrain','uAb','uScan','uBloom','uSeed','uGs','uSh','uHi','uSc','uSho','uSharp','uHsOn','uHs','uHh','uFlash'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
     const tx=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
       [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(([k,v])=>gl.texParameteri(gl.TEXTURE_2D,k,v));return t;};
     const T=[tx(),tx(),tx()];
@@ -1014,7 +1042,7 @@ function drawGL(){
   gl.uniform1f(U.uExp,p.exp); gl.uniform1f(U.uK,1+p.con*.9); gl.uniform1f(U.uSat,1+p.sat); gl.uniform1f(U.uTemp,p.temp); gl.uniform1f(U.uTint,p.tint);
   gl.uniform1f(U.uFade,p.fade); gl.uniform1f(U.uBw,p.bw?1:0); gl.uniform1f(U.uVig,p.vig); gl.uniform1f(U.uGrain,p.grain); gl.uniform1f(U.uAb,p.ab);
   gl.uniform1f(U.uScan,p.scan?1:0); gl.uniform1f(U.uBloom,p.bloom); gl.uniform1f(U.uSeed,(performance.now()/40|0)%97); gl.uniform1f(U.uGs,Math.max(1,Math.round(W/850)));
-  gl.uniform1f(U.uSc,p.sc||0); gl.uniform1f(U.uSho,p.sho||0); gl.uniform1f(U.uSharp,p.sharp||0);
+  gl.uniform1f(U.uFlash,p.flashFx||0); gl.uniform1f(U.uSc,p.sc||0); gl.uniform1f(U.uSho,p.sho||0); gl.uniform1f(U.uSharp,p.sharp||0);
   const hsA=p.hsat||[0,0,0,0,0,0], hhA=p.hhue||[0,0,0,0,0,0];
   gl.uniform1f(U.uHsOn,(hsA.some(v=>v)||hhA.some(v=>v))?1:0); gl.uniform1fv(U.uHs,new Float32Array(hsA)); gl.uniform1fv(U.uHh,new Float32Array(hhA));
   gl.uniform3f(U.uSh,p.sh[0],p.sh[1],p.sh[2]); gl.uniform3f(U.uHi,p.hi[0],p.hi[1],p.hi[2]);
@@ -1071,10 +1099,15 @@ async function shoot(){
     if(cam.timer){ const c=$('#count'); c.style.display='flex'; for(let n=cam.timer;n>0;n--){ c.textContent=n; await sleep(1000); } c.style.display='none'; }
     const f=$('#flash'); f.style.transition='none'; f.style.opacity=.9; requestAnimationFrame(()=>{ f.style.transition='opacity .35s'; f.style.opacity=0; });
     toast('Capturando…');
-    let full=await grabStill();                       // melhor resolução disponível
+    const fk=cam.flash?flashKind():null, tr=cam.stream?.getVideoTracks?.()[0], sf=$('#screenflash');
+    if(fk==='torch'){ try{ await tr.applyConstraints({advanced:[{torch:true}]}); await sleep(350); }catch(e){} }
+    if(fk==='screen'){ sf.style.display='block'; await sleep(450); }
+    let full;
+    try{ full=await grabStill(); }
+    finally{ if(fk==='torch'){ tr.applyConstraints({advanced:[{torch:false}]}).catch(()=>{}); } sf.style.display='none'; }                       // melhor resolução disponível
     if(!cam.demo&&cam.facing==='user'&&cam.mirrorOut){ const m=mk(full.width,full.height), mx=m.getContext('2d'); mx.translate(m.width,0); mx.scale(-1,1); mx.drawImage(full,0,0); full=m; }
     toast('Processando…'); await sleep(40);
-    const q=liveParams(); q.exp+= cam.flash?.15:0;
+    const q=liveParams(); if(cam.flash) q.exp+=.1;
     const base=cropSource(full,S.aspect,99999,{zoom:cam.zooms[cam.zoomIdx][1],area:budget()});
     const out=render(base,q,{dateStr:localDate()});
     const [bo,bi]=await Promise.all([new Promise(r=>full.toBlob(r,'image/jpeg',.9)),new Promise(r=>out.toBlob(r,'image/jpeg',.93))]);
@@ -1199,7 +1232,11 @@ $('#dots').onclick=()=>{ $('#grid').classList.toggle('off'); $('#level').style.d
 $('#bImp').onclick=()=>$('#file').click();
 $('#bAsp').onclick=()=>{ cam.aspIdx=(cam.aspIdx+1)%cam.asps.length; S.aspect=cam.asps[cam.aspIdx]; fitVF(); toast(S.aspect); };
 $('#bTimer').onclick=()=>{ cam.timer=cam.timer===0?3:cam.timer===3?10:0; $('#timerT').textContent=cam.timer||''; $('#bTimer').classList.toggle('on',!!cam.timer); };
-$('#bFlash').onclick=()=>{ cam.flash=!cam.flash; $('#bFlash').classList.toggle('on',cam.flash); };
+$('#bFlash').onclick=()=>{
+  cam.flash=!cam.flash; $('#bFlash').classList.toggle('on',cam.flash);
+  const k=flashKind();
+  toast(!cam.flash?'Flash desligado':k==='torch'?'Flash: lanterna':k==='screen'?'Flash: tela branca':'Flash simulado (o iPhone não libera a lanterna para sites)');
+};
 $('#bFlip').onclick=()=>{ cam.facing=cam.facing==='user'?'environment':'user'; updMirror(); if(cam.on) startCam(); };
 $('#startBtn').onclick=startCam; $('#demoBtn').onclick=startDemo;
 $('#shut').onclick=shoot; $('#thumb').onclick=openGallery; $('#glClose').onclick=()=>$('#gallery').classList.remove('on');
