@@ -8,6 +8,7 @@ Editor de fotos estilo vintage / câmera digital retrô (inspirado no Dazz Cam).
 - **Selfie:** botão para salvar espelhada ou normal
 - **Galeria no aparelho:** as fotos ficam guardadas (IndexedDB); selecione várias e exporte juntas (compartilhar/Salvar Imagens ou ZIP)
 - **Entrada:** abrir foto, arrastar e soltar, ou tirar foto pela câmera
+- **Estilos Pro (Canon G7X, Sony A7, Nikon Z, Leica M, Fuji X-T):** curva de tons com realces suaves, mixer de cores por faixa, nitidez
 - **Câmeras estilo Dazz:** FXN R, FQS R, GRD R, OFM R (calibradas a partir de fotos de exemplo)
 - **12 filtros:** D Classic, 1984, Fuji CCD, Kodak Gold, Polaroid, Descartável, VHS, Noir 400, Sépia 70s, Cross, Pôr do Sol, Lomo
 - **Ajustes:** exposição, contraste, saturação, temperatura, matiz, desbotado, grão, bloom, vinheta, light leak, aberração cromática, poeira
