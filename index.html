@@ -138,6 +138,11 @@ const DEF = {exp:0,con:0,sat:0,temp:0,tint:0,fade:0,grain:.2,bloom:0,vig:.2,leak
              bw:0,scan:0,glit:0,star:0,haze:0,sh:[0,0,0],hi:[0,0,0],date:true,frame:'none',leakCol:0};
 const P = (name,o)=>({name,...DEF,...o});
 const PRESETS = [
+  // Câmeras inspiradas no Dazz Cam, calibradas por medição (brilho, preto, saturação e tom das altas luzes) em fotos de exemplo
+  P('FXN R',{exp:-.15,con:.2,sat:-.12,temp:-.12,fade:.06,grain:.1,vig:.25,sh:[-.01,.01,0],hi:[-.01,0,.04],date:false}),
+  P('FQS R',{exp:.22,con:.25,sat:-.05,temp:.2,fade:.22,grain:.4,bloom:.15,vig:.3,dust:.15,sh:[0,.02,.01],hi:[.03,0,-.01],date:false}),
+  P('GRD R',{exp:.05,con:.3,sat:.25,temp:-.25,fade:.05,grain:.15,vig:.2,hi:[-.03,.01,.05],date:false}),
+  P('OFM R',{exp:.05,con:.05,sat:-.05,temp:.05,tint:.15,fade:.25,grain:.15,vig:.1,hi:[.02,0,.02],date:false}),
   P('Dreamy',{exp:.2,con:-.12,sat:-.05,temp:-.2,tint:.1,fade:.3,grain:.15,bloom:.85,vig:.1,haze:.5,glit:.45,star:.4,sh:[0,.02,.07],hi:[.04,.02,.07],date:false}),
   P('Glitter',{exp:.22,con:-.05,sat:.05,temp:-.35,fade:.22,grain:.12,bloom:.7,vig:.1,haze:.35,glit:1,star:.7,sh:[-.02,.03,.08],hi:[.02,.04,.07],date:false}),
   P('Pastel Y2K',{exp:.25,con:-.2,sat:-.15,temp:-.1,tint:.25,fade:.42,grain:.1,bloom:.7,vig:0,ab:.2,haze:.65,glit:.3,star:.6,sh:[.03,.03,.08],hi:[.07,.03,.08],frame:'y2k',date:false}),

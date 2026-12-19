@@ -3,6 +3,7 @@
 Editor de fotos estilo vintage / câmera digital retrô (inspirado no Dazz Cam). Um único `index.html`, sem dependências — abra no navegador (desktop ou celular).
 
 - **Entrada:** abrir foto, arrastar e soltar, ou tirar foto pela câmera
+- **Câmeras estilo Dazz:** FXN R, FQS R, GRD R, OFM R (calibradas a partir de fotos de exemplo)
 - **12 filtros:** D Classic, 1984, Fuji CCD, Kodak Gold, Polaroid, Descartável, VHS, Noir 400, Sépia 70s, Cross, Pôr do Sol, Lomo
 - **Ajustes:** exposição, contraste, saturação, temperatura, matiz, desbotado, grão, bloom, vinheta, light leak, aberração cromática, poeira
 - **Estilo dreamy/Y2K:** glitter, estrelas brilhantes, névoa pastel, texto em fonte pixel multicolorida, moldura Y2K e 5 filtros novos
