@@ -3,6 +3,9 @@
 Editor de fotos estilo vintage / câmera digital retrô (inspirado no Dazz Cam). Um único `index.html`, sem dependências — abra no navegador (desktop ou celular).
 
 - **Tela de câmera:** visor ao vivo com o filtro aplicado, grade, linha de nível, zoom (26/35/52), exposição, temperatura, temporizador, flash, proporção e seletor de câmeras
+- **Visor na GPU (WebGL):** filtro ao vivo fluido, em resolução cheia
+- **Qualidade:** foto final de até ~16 MP (limite do canvas no Safari); botão para abrir a câmera nativa do iPhone (48 MP)
+- **Selfie:** botão para salvar espelhada ou normal
 - **Galeria no aparelho:** as fotos ficam guardadas (IndexedDB); selecione várias e exporte juntas (compartilhar/Salvar Imagens ou ZIP)
 - **Entrada:** abrir foto, arrastar e soltar, ou tirar foto pela câmera
 - **Câmeras estilo Dazz:** FXN R, FQS R, GRD R, OFM R (calibradas a partir de fotos de exemplo)

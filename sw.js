@@ -1,6 +1,6 @@
 // Service worker: guarda o app para funcionar offline.
 // Troque o número da versão ao publicar mudanças para forçar a atualização.
-const CACHE = 'greed-cam-v3';
+const CACHE = 'greed-cam-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
